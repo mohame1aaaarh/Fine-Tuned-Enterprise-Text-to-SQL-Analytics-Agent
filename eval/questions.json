@@ -1,0 +1,126 @@
+{
+  "description": "Twenty questions over the demo database. Execution accuracy is the share whose result matches the reference result.",
+  "database": "sqlite:///database/ecommerce.db",
+  "questions": [
+    {
+      "id": 1,
+      "language": "ar",
+      "question": "أسماء العملاء وإيميلاتهم اللي من مصر",
+      "gold_sql": "SELECT first_name || ' ' || last_name AS customer_name, email FROM customers WHERE country = 'Egypt' ORDER BY customer_name"
+    },
+    {
+      "id": 2,
+      "language": "ar",
+      "question": "إجمالي مبيعات كل عميل (بدون الطلبات الملغية) مرتب من الأكبر للأصغر",
+      "gold_sql": "SELECT c.first_name || ' ' || c.last_name AS customer_name, ROUND(SUM(o.total_amount), 2) AS total_sales FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE o.status <> 'Cancelled' GROUP BY c.customer_id ORDER BY total_sales DESC"
+    },
+    {
+      "id": 3,
+      "language": "ar",
+      "question": "الكمية المباعة لكل منتج (بدون الطلبات الملغية) مرتبة من الأكبر",
+      "gold_sql": "SELECT p.product_name, SUM(oi.quantity) AS units_sold FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' GROUP BY p.product_id ORDER BY units_sold DESC"
+    },
+    {
+      "id": 4,
+      "language": "ar",
+      "question": "نسبة مبيعات كل فئة من إجمالي المبيعات (بدون الطلبات الملغية)",
+      "gold_sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price) * 100.0 / (SELECT SUM(oi2.quantity * oi2.unit_price) FROM order_items oi2 JOIN orders o2 ON o2.order_id = oi2.order_id WHERE o2.status <> 'Cancelled'), 2) AS sales_share_pct FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' GROUP BY p.category ORDER BY sales_share_pct DESC"
+    },
+    {
+      "id": 5,
+      "language": "ar",
+      "question": "أرباح نوفمبر ٢٠٢٦ (بدون الطلبات الملغية)",
+      "gold_sql": "SELECT ROUND(SUM(oi.quantity * (oi.unit_price - p.cost_price)), 2) AS profit FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01'"
+    },
+    {
+      "id": 6,
+      "language": "en",
+      "question": "Revenue and profit in November 2026, excluding cancelled orders",
+      "gold_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue, ROUND(SUM(oi.quantity * (oi.unit_price - p.cost_price)), 2) AS profit FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01'"
+    },
+    {
+      "id": 7,
+      "language": "ar",
+      "question": "عدد الطلبات لكل حالة",
+      "gold_sql": "SELECT status, COUNT(*) AS orders FROM orders GROUP BY status ORDER BY orders DESC"
+    },
+    {
+      "id": 8,
+      "language": "ar",
+      "question": "عدد العملاء في كل مدينة",
+      "gold_sql": "SELECT city, COUNT(*) AS customers FROM customers GROUP BY city ORDER BY customers DESC, city"
+    },
+    {
+      "id": 9,
+      "language": "ar",
+      "question": "متوسط قيمة الطلب للطلبات اللي مش ملغية",
+      "gold_sql": "SELECT ROUND(AVG(total_amount), 2) AS average_order_value FROM orders WHERE status <> 'Cancelled'"
+    },
+    {
+      "id": 10,
+      "language": "ar",
+      "question": "الربح لكل عميل (بدون الطلبات الملغية) مرتب من الأكبر للأصغر",
+      "gold_sql": "SELECT c.first_name || ' ' || c.last_name AS customer_name, ROUND(SUM(oi.quantity * (oi.unit_price - p.cost_price)), 2) AS profit FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'Cancelled' GROUP BY c.customer_id ORDER BY profit DESC"
+    },
+    {
+      "id": 11,
+      "language": "en",
+      "question": "Monthly revenue in 2026, excluding cancelled orders",
+      "gold_sql": "SELECT STRFTIME('%Y-%m', o.order_date) AS month, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status <> 'Cancelled' GROUP BY month ORDER BY month"
+    },
+    {
+      "id": 12,
+      "language": "ar",
+      "question": "المنتجات اللي مخزونها أقل من ٢٠",
+      "gold_sql": "SELECT product_name, stock_quantity FROM products WHERE stock_quantity < 20 ORDER BY stock_quantity"
+    },
+    {
+      "id": 13,
+      "language": "ar",
+      "question": "نسبة الطلبات الملغية من إجمالي الطلبات",
+      "gold_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN status = 'Cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancelled_orders_pct FROM orders"
+    },
+    {
+      "id": 14,
+      "language": "en",
+      "question": "Top category by revenue, excluding cancelled orders",
+      "gold_sql": "SELECT p.category, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' GROUP BY p.category ORDER BY revenue DESC LIMIT 1"
+    },
+    {
+      "id": 15,
+      "language": "ar",
+      "question": "مبيعات كل شهر للعملاء اللي من مصر (بدون الطلبات الملغية)",
+      "gold_sql": "SELECT STRFTIME('%Y-%m', o.order_date) AS month, ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id WHERE c.country = 'Egypt' AND o.status <> 'Cancelled' GROUP BY month ORDER BY month"
+    },
+    {
+      "id": 16,
+      "language": "en",
+      "question": "Average order value for customers from Egypt vs Saudi Arabia, excluding cancelled orders",
+      "gold_sql": "SELECT c.country, ROUND(AVG(o.total_amount), 2) AS average_order_value FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.country IN ('Egypt', 'Saudi Arabia') AND o.status <> 'Cancelled' GROUP BY c.country ORDER BY c.country"
+    },
+    {
+      "id": 17,
+      "language": "ar",
+      "question": "المنتجات اللي عمرها ما اتباعت",
+      "gold_sql": "SELECT p.product_name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.product_id WHERE oi.item_id IS NULL ORDER BY p.product_name"
+    },
+    {
+      "id": 18,
+      "language": "en",
+      "question": "Revenue between 2026-12-01 and 2026-12-14, excluding cancelled orders",
+      "gold_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status <> 'Cancelled' AND o.order_date >= '2026-12-01' AND o.order_date < '2026-12-15'"
+    },
+    {
+      "id": 19,
+      "language": "ar",
+      "question": "إجمالي الكمية المباعة لكل فئة (بدون الطلبات الملغية)",
+      "gold_sql": "SELECT p.category, SUM(oi.quantity) AS units_sold FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' GROUP BY p.category ORDER BY units_sold DESC"
+    },
+    {
+      "id": 20,
+      "language": "en",
+      "question": "Customer count by country, highest first",
+      "gold_sql": "SELECT country, COUNT(*) AS customers FROM customers GROUP BY country ORDER BY customers DESC"
+    }
+  ]
+}
