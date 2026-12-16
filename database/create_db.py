@@ -1,41 +1,41 @@
-import sqlite3
+"""Build the demo SQLite database from schema.sql and mock_data.sql.
+
+Usage:
+    python database/create_db.py [--out database/ecommerce.db]
+"""
+from __future__ import annotations
+
+import argparse
 import os
+import sqlite3
+from pathlib import Path
 
-# تحديد مسارات الملفات
-SCHEMA_PATH = "database/schema.sql"
-MOCK_DATA_PATH = "database/mock_data.sql"
-DB_PATH = "database/ecommerce.db"
+HERE = Path(__file__).resolve().parent
+SCHEMA_PATH = HERE / "schema.sql"
+MOCK_DATA_PATH = HERE / "mock_data.sql"
+DB_PATH = HERE / "ecommerce.db"
 
-def build_database():
-    print("⏳ جاري إنشاء قاعدة البيانات...")
-    
-    # 1. الاتصال بقاعدة البيانات (سيتم إنشاء ملف ecommerce.db تلقائيًا لو مش موجود)
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
 
-    # 2. قراءة وتنفيذ ملف الجداول (schema.sql)
-    if os.path.exists(SCHEMA_PATH):
-        with open(SCHEMA_PATH, 'r', encoding='utf-8') as f:
-            schema_sql = f.read()
-            cursor.executescript(schema_sql)
-            print("✅ تم إنشاء الجداول من schema.sql")
-    else:
-        print(f"❌ خطأ: لم يتم العثور على الملف {SCHEMA_PATH}")
+def build_database(db_path: Path = DB_PATH) -> Path:
+    if db_path.exists():
+        db_path.unlink()
 
-    # 3. قراءة وتنفيذ ملف البيانات (mock_data.sql)
-    if os.path.exists(MOCK_DATA_PATH):
-        with open(MOCK_DATA_PATH, 'r', encoding='utf-8') as f:
-            mock_sql = f.read()
-            cursor.executescript(mock_sql)
-            print("✅ تم إدخال البيانات التجريبية من mock_data.sql")
-    else:
-        print(f"❌ خطأ: لم يتم العثور على الملف {MOCK_DATA_PATH}")
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        print(f"tables created from {SCHEMA_PATH.name}")
+        conn.executescript(MOCK_DATA_PATH.read_text(encoding="utf-8"))
+        print(f"demo rows loaded from {MOCK_DATA_PATH.name}")
+        conn.commit()
+    finally:
+        conn.close()
 
-    # 4. حفظ التغييرات وإغلاق الاتصال
-    conn.commit()
-    conn.close()
-    
-    print(f"🎉 تم بنجاح! الملف جاهز الآن في المسار: {os.path.abspath(DB_PATH)}")
+    print(f"database ready: {db_path}")
+    return db_path
+
 
 if __name__ == "__main__":
-    build_database()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default=str(DB_PATH), help="output .db path")
+    args = parser.parse_args()
+    build_database(Path(args.out))
