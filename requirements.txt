@@ -1,0 +1,8 @@
+openai>=1.40.0
+pandas>=2.0.0
+sqlglot>=25.0.0
+python-dotenv>=1.0.0
+streamlit>=1.50.0
+
+# Optional, only for PostgreSQL databases:
+# psycopg2-binary>=2.9.9

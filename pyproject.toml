@@ -1,0 +1,13 @@
+[project]
+name = "text-to-sql-analytics"
+version = "1.0.0"
+description = "Ask a database a question in plain language and get a readable report"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
