@@ -14,6 +14,10 @@ An employee types a normal question in Arabic or English, for example *"what sha
 - **Turns rows into a report.** The chart type follows the shape of the result: one number becomes a KPI, a category column becomes a bar chart, a date column becomes a line chart, anything else stays a table.
 - **Measured, not claimed.** A 20-question benchmark scores execution accuracy against reference queries, so the number on a CV has a script behind it.
 
+## Skill pack for any agent
+
+`skills/` holds a portable, model-agnostic pack for the same job: one main skill that owns the whole path (`skills/text-to-sql-report/SKILL.md`), plus twelve domain skills under `skills/domains/` carrying the metric definitions, formulas, edge cases and statistical rules for sales, marketing, finance, operations, HR, support, product, subscriptions, pricing, inventory, fraud and web analytics. `skills/README.md` is the entry document and explains the load order. It is plain markdown, so any agent that can read files and run read-only SQL can use it, with or without this Python code.
+
 ## How it works
 
 ```mermaid
