@@ -26,9 +26,17 @@ def test_missing_row_does_not_match():
     assert not results_match(["a"], [(1,), (2,)], ["a"], [(1,)])
 
 
-def test_canonical_aligns_by_name():
+def test_same_column_names_in_another_order_match():
+    assert results_match(["status", "orders"], [("Completed", 45)], ["orders", "status"], [(45, "Completed")])
+
+
+def test_different_column_names_in_another_order_do_not_match():
+    assert not results_match(["status", "orders"], [("Completed", 45)], ["حالة", "عدد"], [(45, "Completed")])
+
+
+def test_canonical_keeps_column_position():
     counter = canonical(["b", "a"], [(1, 2)])
-    assert counter[((2, 1))] == 1
+    assert counter[(1, 2)] == 1
 
 
 def test_accuracy():

@@ -29,20 +29,38 @@ def _normalize_value(value):
         return text
 
 
+def _names(columns: list[str]) -> list[str]:
+    return [str(column).strip().lower() for column in columns]
+
+
 def canonical(columns: list[str], rows: list[tuple]) -> Counter:
-    """A multiset of rows, with columns aligned by name instead of position."""
-    names = [str(column).strip().lower() for column in columns]
-    order = sorted(range(len(names)), key=lambda index: names[index])
-    aligned = [tuple(_normalize_value(row[index]) for index in order) for row in rows]
-    return Counter(aligned)
+    """A multiset of rows, values normalized, column position kept as returned."""
+    return Counter(tuple(_normalize_value(value) for value in row) for row in rows)
 
 
 def results_match(columns_a, rows_a, columns_b, rows_b) -> bool:
+    """Same answer means the same rows, in any order, with the same columns.
+
+    Column names are ignored. Column position counts, because a query that
+    returns the columns in another order is answering a different question,
+    unless both results use the same column names, in which case the names are
+    used to line them up.
+    """
     if len(columns_a) != len(columns_b):
         return False
     if len(rows_a) != len(rows_b):
         return False
-    return canonical(columns_a, rows_a) == canonical(columns_b, rows_b)
+    if canonical(columns_a, rows_a) == canonical(columns_b, rows_b):
+        return True
+
+    names_a, names_b = _names(columns_a), _names(columns_b)
+    if sorted(names_a) != sorted(names_b):
+        return False
+    order_a = sorted(range(len(names_a)), key=lambda index: names_a[index])
+    order_b = sorted(range(len(names_b)), key=lambda index: names_b[index])
+    aligned_a = [tuple(_normalize_value(row[index]) for index in order_a) for row in rows_a]
+    aligned_b = [tuple(_normalize_value(row[index]) for index in order_b) for row in rows_b]
+    return Counter(aligned_a) == Counter(aligned_b)
 
 
 @dataclass
@@ -94,6 +112,36 @@ def run_benchmark(pipeline, questions: list[dict], on_progress=None) -> list[Que
         if on_progress:
             on_progress(outcome)
     return results
+
+
+def results_to_dicts(results: list[QuestionResult]) -> list[dict]:
+    return [
+        {
+            "id": result.id,
+            "question": result.question,
+            "passed": result.passed,
+            "generated_sql": result.generated_sql,
+            "attempts": result.attempts,
+            "error": result.error,
+            "warnings": result.warnings,
+        }
+        for result in results
+    ]
+
+
+def dicts_to_results(payload: list[dict]) -> list[QuestionResult]:
+    return [
+        QuestionResult(
+            id=item["id"],
+            question=item["question"],
+            passed=bool(item["passed"]),
+            generated_sql=item.get("generated_sql", ""),
+            attempts=item.get("attempts", 0),
+            error=item.get("error", ""),
+            warnings=item.get("warnings", []),
+        )
+        for item in payload
+    ]
 
 
 def accuracy(results: list[QuestionResult]) -> float:

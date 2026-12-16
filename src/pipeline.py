@@ -50,12 +50,14 @@ class Pipeline:
         max_rows: int = 500,
         max_attempts: int = 2,
         query_timeout_s: int = 15,
+        summarize: bool = True,
     ):
         self.db = db
         self.llm = llm
         self.max_rows = max_rows
         self.max_attempts = max(1, max_attempts)
         self.query_timeout_s = query_timeout_s
+        self.summarize = summarize
         self._schema: str | None = None
 
     @property
@@ -111,7 +113,7 @@ class Pipeline:
                 )
                 continue
 
-            report = build_report(question, sql, result, llm=self.llm)
+            report = build_report(question, sql, result, llm=self.llm if self.summarize else None)
             return Answer(
                 question=question,
                 sql=sql,
