@@ -100,9 +100,20 @@ python scripts/evaluate.py --out eval/results/latest.md
 
 It runs the 20 questions in `eval/questions.json` through the full pipeline, compares each result with the reference query result, and prints execution accuracy plus a markdown report you can attach or quote.
 
-Comparison rules: column order and column names are ignored, row order is ignored, floats are compared at two decimals. Everything else must match.
+Comparison rules: column names are ignored, row order is ignored, floats are compared at two decimals. Column position counts, because a query that returns a different shape of answer is a different answer; when both results carry the same column names, the names are used to line them up. Progress is checkpointed, so `--resume` continues an interrupted run instead of starting over.
 
-To report a number for a specific model, run it once per model and keep the markdown files in `eval/results/`.
+### Measured result
+
+16 December 2026, `gemini-flash-lite-latest` through Google AI Studio, all 20 questions, SQL execution accuracy only (the written summary is not part of the score):
+
+| | |
+| --- | --- |
+| execution accuracy | **17 / 20 (85%)** |
+| full report | [`eval/report.md`](eval/report.md) |
+
+The three misses are answer-shape disagreements, not broken SQL. On one question the model returned only product names where the reference also returns the stock level, on another it added category and price to the answer, and on the third it returned a ratio where the reference returns a percentage.
+
+`gemini-flash-latest` did not produce this number: from the machine that ran the benchmark every call to it timed out at 40 s, so the faster Flash variant ran the questions. Run `python scripts/evaluate.py --model <model>` to score a different one.
 
 ## Tests
 
